@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  XGTD of the bigdft DRY-RUN HAPS: BigDFT 1.9.1's input check and memory
+  estimate, run in the same image as the computation.
+
+  What PyBigDFT's `SystemCalculator(dry_run=True)` asks of `bigdft-tool -a
+  memory-estimation`, without bigdft-tool: that script is Python and goes
+  through a shell. The runtime executes the binary as an argv,
+  `memguess NPROC NAME dd l` (pybigdft_haps/dryrun.py): BigDFT's input parser
+  reads NAME.yaml, fills in every default, finds the pseudopotentials, sizes the
+  grid, estimates the memory, and stops before the SCF. No SCF, one thread,
+  about a second.
+
+  ONE fixed command on input DATA, exactly as the computation: the name and
+  nproc are checked and passed as arguments, and the input archive may only
+  hold BigDFT's inputs (pybigdft_haps/inputs.py).
+
+  Its own mime type: ebservice binds a mime type to ONE runtime, and the
+  computation's runtime unpublishes every other application of its type.
+
+  memguess exits 0 whether it accepted the input or not: read `valid`, not
+  `exit_code`.
+
+  The signature is POSITIONAL: a job lists its arguments, input buffers and
+  output buffers in the order below, and the server checks only the counts.
+-->
+<tool id="bigdft-dryrun" name="BigDFT dry run" version="1.9.1">
+  <description>
+    Check a BigDFT 1.9.1 input and estimate its memory, without computing:
+    `memguess NPROC NAME dd l` on NAME.yaml. Returns whether the input is
+    valid, the memory peak, BigDFT's error when it refused it, and the log with
+    the input completed by every default.
+  </description>
+  <application name="bigdft-dryrun" mime_type="application/x-bigdft-dryrun">
+    <code>
+      apptainer exec --containall --cleanenv docker://bigdft/runtime@sha256:6f16f65f5b33ffe83e53d3c228c21a1e8eb97d0b426f4fad0c805d0bc0540336 memguess $nproc $name dd l
+    </code>
+    <arguments>
+      <!-- The run name: NAME.yaml is read, log-NAME.yaml written.
+           [A-Za-z0-9][A-Za-z0-9_-]{0,63} -->
+      <argument name="name" />
+      <!-- The number of MPI processes to estimate for (PyBigDFT's -n). 1..4096 -->
+      <argument name="nproc" />
+      <!-- Seconds before the run is stopped. -->
+      <argument name="timeout" />
+    </arguments>
+    <results>
+      <!-- "true" when BigDFT accepted the input and estimated its memory. -->
+      <result name="valid" />
+      <result name="memory_peak_mb" />
+      <!-- BigDFT's error (debug/bigdft-err-*.yaml), when it refused the input. -->
+      <result name="error" />
+      <result name="exit_code" />
+      <result name="stderr_tail" />
+    </results>
+    <ebins>
+      <!-- A flat tar.gz: NAME.yaml, and optionally posinp.*, *.xyz, psppar.*.
+           Anything else is refused. -->
+      <ebin name="inputs.tar.gz" />
+    </ebins>
+    <ebouts>
+      <!-- A tar.gz of what the run created (under files/: log-NAME.yaml,
+           NAME_minimal.yaml, debug/…) and of its stdout and stderr (logs/). -->
+      <ebout name="outputs.tar.gz" />
+    </ebouts>
+    <runtime_uuid></runtime_uuid>
+    <policy_uid></policy_uid>
+    <tags>
+      <tag>stage::preparation</tag>
+      <tag>domain::materials</tag>
+      <tag>domain::chemistry</tag>
+      <tag>resource::single-thread</tag>
+      <tag>output::validation</tag>
+      <tag>output::logfile</tag>
+      <tag>compat::mcp</tag>
+    </tags>
+  </application>
+  <inputs>
+    <param name="name" type="text" label="Run name (NAME.yaml is read)" />
+    <param name="nproc" type="integer" value="1" label="MPI processes to estimate for" />
+    <param name="timeout" type="integer" value="60" label="Timeout in seconds" />
+    <param name="inputs" type="data" format="tar.gz" label="BigDFT input files" />
+    <param name="username" type="text" role="control" value="" label="eBservice username" />
+    <param name="password" type="text" role="control" value="" label="eBservice password" />
+    <param name="hpc_center" type="select" role="control" label="Target HPC center">
+      <option value="local">Local workstation (demo)</option>
+    </param>
+  </inputs>
+  <outputs>
+    <data name="outputs" format="tar.gz" label="Log of the dry run, minimal input, errors" />
+    <data name="output_json" format="json" label="Task metadata" />
+  </outputs>
+  <output_mapping>
+    <map source="result:valid" tool_output="output_json" field="valid" />
+    <map source="result:memory_peak_mb" tool_output="output_json" field="memory_peak_mb" />
+    <map source="job:status" tool_output="output_json" field="status" />
+    <map source="control:hpc_center" tool_output="output_json" field="hpc_center" />
+  </output_mapping>
+</tool>

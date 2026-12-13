@@ -1,0 +1,44 @@
+# The HAPS side of the SciBlocks packs: publish the applications the packs
+# declare, run their runtimes, unpublish them.
+#
+#     uv sync
+#     uv run haps scan
+#     uv run haps serve --env ~/.config/haps/my-haps.env
+
+[project]
+name = "sciblocks-haps"
+version = "0.1.0"
+description = "Publish, serve and unpublish the HAPS applications of the SciBlocks packs"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.14"   # ebservice requires 3.12
+dependencies = [
+    "haps-client>=0.5.0",             # publish, inspect the published applications
+    "haps-runtime-executor>=0.5.0",   # maintainer side: run the pending jobs
+    "pyyaml>=6",                      # the packs' config.yaml
+]
+
+[project.optional-dependencies]
+# A HAPS on this machine (services/*/…/local_stack.py): to try without a server.
+local = [
+    "ebservice>=0.3.0",
+    "ebuffer>=0.3.0",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+haps = "sciblocks_haps.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ebservice>=0.3.0", "ebuffer>=0.3.0", "uvicorn>=0.30"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["sciblocks_haps"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "services/pybigdft/tests"]
+pythonpath = ["services/pybigdft"]

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  XGTD of the bigdft HAPS: BigDFT 1.9.1, run in the pack's container.
+
+  The <application> block is what gets PUBLISHED: pybigdft_haps.xgtd turns it
+  into the HapsRequest posted to ebservice (name, mime_type, code, and the four
+  name lists that make the signature). The rest — inputs, outputs, help — is
+  for discovery (CHORD) and for a Galaxy-like front end.
+
+  ONE fixed command, `bigdft -n <name>`, on input DATA. The submitter never
+  sends code: the name is checked and passed as an argument (no shell), and the
+  input archive may only hold BigDFT's inputs (see pybigdft_haps/inputs.py).
+  Preparing those inputs — PyBigDFT, Python — happens on the submitter's side,
+  where a dry run (`bigdft-tool -a memory-estimation`) validates them.
+
+  The signature is POSITIONAL: a job lists its arguments, input buffers and
+  output buffers in the order below, and the server checks only the counts.
+-->
+<tool id="bigdft" name="BigDFT" version="1.9.1">
+  <description>
+    Run one BigDFT 1.9.1 calculation (wavelet DFT: total energy, forces,
+    geometry optimisation, linear scaling, implicit solvation) on an input
+    file prepared and dry-run beforehand: `bigdft -n NAME` on NAME.yaml.
+  </description>
+  <application name="bigdft" mime_type="application/x-bigdft">
+    <code>
+      apptainer exec --containall --cleanenv docker://bigdft/runtime@sha256:6f16f65f5b33ffe83e53d3c228c21a1e8eb97d0b426f4fad0c805d0bc0540336 bigdft -n $name
+    </code>
+    <arguments>
+      <!-- The run name: NAME.yaml is read, log-NAME.yaml written.
+           [A-Za-z0-9][A-Za-z0-9_-]{0,63} -->
+      <argument name="name" />
+      <!-- Seconds before the run is stopped. -->
+      <argument name="timeout" />
+    </arguments>
+    <results>
+      <result name="exit_code" />
+      <result name="stdout_tail" />
+      <result name="stderr_tail" />
+    </results>
+    <ebins>
+      <!-- A flat tar.gz: NAME.yaml, and optionally posinp.*, *.xyz, psppar.*.
+           Anything else is refused. -->
+      <ebin name="inputs.tar.gz" />
+    </ebins>
+    <ebouts>
+      <!-- A tar.gz of what the run created or changed (under files/: the log,
+           forces, data-NAME/, debug/…) and of its stdout and stderr (logs/). -->
+      <ebout name="outputs.tar.gz" />
+    </ebouts>
+    <runtime_uuid></runtime_uuid>
+    <policy_uid></policy_uid>
+    <tags>
+      <tag>stage::simulation</tag>
+      <tag>domain::materials</tag>
+      <tag>domain::chemistry</tag>
+      <tag>resource::cpu-bound</tag>
+      <tag>output::energy</tag>
+      <tag>output::logfile</tag>
+      <tag>compat::mcp</tag>
+    </tags>
+  </application>
+  <inputs>
+    <param name="name" type="text" label="Run name (NAME.yaml is read)" />
+    <param name="timeout" type="integer" value="600" label="Timeout in seconds" />
+    <param name="inputs" type="data" format="tar.gz" label="BigDFT input files" />
+    <param name="username" type="text" role="control" value="" label="eBservice username" />
+    <param name="password" type="text" role="control" value="" label="eBservice password" />
+    <param name="hpc_center" type="select" role="control" label="Target HPC center">
+      <option value="local">Local workstation (demo)</option>
+    </param>
+  </inputs>
+  <outputs>
+    <data name="outputs" format="tar.gz" label="Log, forces and data of the run" />
+    <data name="output_json" format="json" label="Task metadata" />
+  </outputs>
+  <output_mapping>
+    <map source="result:exit_code" tool_output="output_json" field="exit_code" />
+    <map source="job:status" tool_output="output_json" field="status" />
+    <map source="control:hpc_center" tool_output="output_json" field="hpc_center" />
+  </output_mapping>
+  <help>
+    Prepare NAME.yaml with PyBigDFT (dry_run=True validates it and estimates
+    the memory), then submit it. A non-zero exit code is a completed job whose
+    calculation failed: read log-NAME.yaml and debug/, fix the input, dry-run
+    again, submit again.
+  </help>
+</tool>

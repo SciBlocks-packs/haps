@@ -1,0 +1,98 @@
+# Settings of the HAPS side of the pybigdft pack — the ONE file to edit.
+#
+# Read by the runtime daemons, publish and the local stack: the SERVICE side.
+# The submitting side is not here: an agent submits with execution-kit's run_*
+# tools, through the execution target its user declared on the platform. The
+# orchestrator at the root of this repository (`haps serve --env FILE`) sets
+# the [servers] and [maintainer] values below from the credentials file.
+#
+# Every value can be overridden by an environment variable named
+# HAPS_<SECTION>_<KEY>, e.g.
+#
+#     HAPS_SERVERS_EBSERVICE_URL=https://ebservice.example.org/api/v1
+#     HAPS_USER_PASSWORD=...
+#
+# and HAPS_CONFIG=/path/to/other.toml replaces this file altogether. Relative
+# paths are resolved against the directory of the file that names them.
+#
+# The defaults below describe the LOCAL demo stack (`./serve_local.sh`). To use
+# a real deployment, change [servers] and the two sets of credentials — and
+# [dryrun] when the dry runs go to a HAPS of their own: nothing else, and no
+# code, depends on where the services are.
+
+[servers]
+ebservice_url = "http://127.0.0.1:8100/api/v1"
+ebuffer_url   = "http://127.0.0.1:8101/api/v1"
+insecure_skip_tls_verify = false
+
+# Who SUBMITS: the account the local stack creates for a submitter (a
+# platform's execution target). Local stack only.
+[user]
+username = "agent"
+password = "agent-local-demo"
+email    = "agent@haps.localhost"
+
+# Who RUNS: the runtime daemon, which also publishes the application.
+[maintainer]
+username = "maintainer"
+password = "maintainer-local-demo"
+email    = "maintainer@haps.localhost"
+
+# The applications, described in XGTD (the Exa-AToW format). Their names, mime
+# types and signatures are read from those files and nowhere else.
+#   xgtd         the computation: `bigdft -n NAME`
+#   dryrun_xgtd  the dry run: `memguess NPROC NAME dd l` — the input check and
+#                memory estimate PyBigDFT's `dry_run=True` asks for. Its own
+#                mime type, so that each binds to its own runtime.
+[application]
+xgtd = "pybigdft.xml"
+dryrun_xgtd = "pybigdft-dryrun.xml"
+# On a SHARED server: what makes the mime types yours. ebservice binds a mime
+# type to one runtime for the whole server, whoever owns it; with an instance,
+# the types become application/x-bigdft-<instance> and
+# application/x-bigdft-dryrun-<instance>. Empty: the XGTD's own (local demo).
+# Lower-case letters, digits and '-', at most 32 characters.
+instance = ""
+
+[runtime]
+# The software image: the HAPS's OWN copy (this directory's .images/), not the
+# pack's — the HAPS is a separate service. Empty: the single .sif of .images/,
+# which `haps pull` fills from service.toml's [image] source.
+image = ""
+# Where each job gets its own run directory (removed afterwards unless keep_runs).
+workdir = "local/state/runs"
+keep_runs = false
+polltime = 2.0
+# Extra mounts for the container, "src:dst[:ro]".
+binds = []
+# Upper bound on a job's duration, whatever the submitter asks.
+max_timeout_s = 3600
+# How many runs compute at once; the others wait for a slot (PROCESSING).
+max_parallel = 2
+# OpenMP threads per run; 0 shares the cores: cpu_count // max_parallel.
+# Never leave it to the image: each run would take every core.
+omp_threads = 0
+
+# The dry-run HAPS. In production it is a separate, small deployment (few
+# cores, a runtime that is ALWAYS UP — not behind a batch queue: the agent
+# dry-runs several times per calculation and waits for each answer).
+# Empty URLs and accounts: the same as [servers], [user] and [maintainer] —
+# the local demo, where both applications share one ebservice/ebuffer.
+[dryrun]
+ebservice_url = ""
+ebuffer_url   = ""
+user_username = ""
+user_password = ""
+maintainer_username = ""
+maintainer_password = ""
+# The dry-run runtime (`python -m pybigdft_haps.runtime --dryrun`).
+workdir = "local/state/dryruns"
+# A dry run takes a second, on one thread: many at once is fine.
+max_parallel = 4
+max_timeout_s = 120
+
+# Only used by the local stack.
+[local]
+ebservice_port = 8100
+ebuffer_port   = 8101
+state_dir      = "local/state"

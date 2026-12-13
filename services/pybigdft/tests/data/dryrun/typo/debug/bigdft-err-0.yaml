@@ -1,0 +1,51 @@
+ INPUT_VAR_ILLEGAL:
+   Id                                  : 27
+   Message                             : provided variable is not allowed in this context.
+   Action                              : correct or remove the input variable.
+   Callback Procedure Address          : 136101706134672
+ Additional Info:
+   An invalid key (hgrid) has been found in section "dft". Check above the allowed keys.
+ Calling sequence of Main program (routines with * are not closed yet):
+ - Main_program: [ 4.112E-02, 1, ~*]
+   Subroutines:
+   - run_objects_init: [ 2.385E-02, 1,  58.00%*]
+     Subroutines:
+     - set_run_objects: [ 1.005E-02, 1,  42.15%*]
+       Subroutines:
+       - inputs_from_dict: [ 8.750E-03, 1,  87.06%*]
+         Subroutines:
+         - input_keys_fill_all: [ 6.159E-03, 1,  70.39%*]
+           Subroutines:
+           - input_keys_init: [ 3.993E-03, 1,  64.83%]
+           - PS_input_dict: [ 1.368E-03, 1,  22.21%]
+             Subroutines:
+             - input_file_complete: [ 1.298E-04, 1,  9.49%]
+             - input_file_minimal: [ 4.896E-05, 1,  3.58%]
+           - chess_input_dict: [ 4.406E-04, 1,  7.15%]
+             Subroutines:
+             - input_file_complete: [ 1.115E-04, 1,  25.30%]
+             - input_file_minimal: [ 4.621E-05, 1,  10.49%]
+           - input_file_complete: [ 3.185E-04, 1,  5.17%*]
+         - astruct_set_from_dict: [ 1.419E-04, 1,  1.62%]
+     - read_input_dict_from_files: [ 1.792E-03, 1,  7.51%]
+       Subroutines:
+       - merge_input_file_to_dict: [ 1.745E-03, 1,  97.37%]
+ Global dictionary (size 9):
+   105263206830176:
+     [ atomnames, astruct_set_from_dict,  1,  1 ]
+   105263206742992:
+     [ astruct%iatype, astruct_set_from_dict,  4,  1 ]
+   105263206742800:
+     [ astruct%ifrztyp, astruct_set_from_dict,  4,  1 ]
+   105263206740272:
+     [ astruct%input_polarization, astruct_set_from_dict,  4,  1 ]
+   105263206830112:
+     [ astruct%rxyz, astruct_set_from_dict,  24,  2 ]
+   105263206830144:
+     [ astruct%rxyz_int, astruct_set_from_dict,  24,  2 ]
+   105263206830240:
+     [ astruct%ixyz_int, astruct_set_from_dict,  12,  2 ]
+   Timestamp of Profile initialization:
+     2026-11-18 11:15:29.596
+   Process Id:
+     0

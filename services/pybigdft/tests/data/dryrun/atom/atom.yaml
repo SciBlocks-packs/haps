@@ -1,0 +1,2 @@
+dft: {hgrids: 0.35, ixc: PBE}
+posinp: {units: angstroem, positions: [{Xx: [0,0,0]}]}

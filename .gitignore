@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+# Logs of `haps serve`, and each service's run directories and local stack.
+/state/
+services/*/local/
+# The software images: pulled by `haps pull`, never committed.
+services/*/.images/
+# Credentials: keep the filled copy outside any repository.
+*.env
+!haps.env.example

@@ -1,0 +1,30 @@
+# How the orchestrator (`haps`, at the root of this repository) drives this
+# service. Only what it needs to know from outside; everything the service
+# itself reads is in haps.toml.
+#
+# A service serves the applications its XGTDs describe. The orchestrator
+# matches them to what the packs declare (`pack: applications:` in each pack's
+# config.yaml) by MIME type — before any instance suffix — and starts only the
+# applications some pack needs.
+
+[service]
+# What this service is for, in one line (shown by `haps scan`).
+description = "BigDFT 1.9.1: the computation and its dry run, in the bigdft/runtime image"
+# Run with this directory on PYTHONPATH and as working directory.
+# `<publish> status|publish|unpublish <target>...` inspects, publishes, unpublishes.
+publish = ["-m", "pybigdft_haps.publish"]
+
+[image]
+# What `haps pull` fetches into .images/ when no .sif is there (apptainer pull).
+# The same digest the XGTDs name: the image the published command runs.
+source = "docker://bigdft/runtime@sha256:6f16f65f5b33ffe83e53d3c228c21a1e8eb97d0b426f4fad0c805d0bc0540336"
+
+[[applications]]
+target = "compute"
+xgtd = "pybigdft.xml"
+serve = ["-m", "pybigdft_haps.runtime"]
+
+[[applications]]
+target = "dryrun"
+xgtd = "pybigdft-dryrun.xml"
+serve = ["-m", "pybigdft_haps.runtime", "--dryrun"]

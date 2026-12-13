@@ -1,0 +1,51 @@
+ DICT_CONVERSION_ERROR:
+   Id                                  : 8
+   Message                             : Conversion error of the dictionary value
+   Action                              : Check the nature of the conversion
+ Additional Info                       : Value PBEX
+ Calling sequence of Main program (routines with * are not closed yet):
+ - Main_program: [ 4.495E-02, 1, ~*]
+   Subroutines:
+   - run_objects_init: [ 2.718E-02, 1,  60.46%*]
+     Subroutines:
+     - set_run_objects: [ 1.229E-02, 1,  45.20%*]
+       Subroutines:
+       - inputs_from_dict: [ 1.103E-02, 1,  89.78%*]
+         Subroutines:
+         - input_keys_fill_all: [ 8.108E-03, 1,  73.51%]
+           Subroutines:
+           - input_keys_init: [ 3.871E-03, 1,  47.75%]
+           - PS_input_dict: [ 1.617E-03, 1,  19.95%]
+             Subroutines:
+             - input_file_complete: [ 1.396E-04, 1,  8.63%]
+             - input_file_minimal: [ 4.890E-05, 1,  3.02%]
+           - input_file_complete: [ 1.054E-03, 1,  13.00%]
+           - input_file_minimal: [ 8.199E-04, 1,  10.11%]
+           - chess_input_dict: [ 4.443E-04, 1,  5.48%]
+             Subroutines:
+             - input_file_complete: [ 1.099E-04, 1,  24.74%]
+             - input_file_minimal: [ 4.665E-05, 1,  10.50%]
+         - astruct_set_from_dict: [ 1.431E-04, 1,  1.30%]
+         - set_bigpoly_parameters: [ 9.207E-06, 1,  0.08%]
+     - read_input_dict_from_files: [ 1.831E-03, 1,  6.74%]
+       Subroutines:
+       - merge_input_file_to_dict: [ 1.760E-03, 1,  96.11%]
+ Global dictionary (size 9):
+   109932185612384:
+     [ atomnames, astruct_set_from_dict,  1,  1 ]
+   109932185525200:
+     [ astruct%iatype, astruct_set_from_dict,  4,  1 ]
+   109932185525008:
+     [ astruct%ifrztyp, astruct_set_from_dict,  4,  1 ]
+   109932185522480:
+     [ astruct%input_polarization, astruct_set_from_dict,  4,  1 ]
+   109932185612320:
+     [ astruct%rxyz, astruct_set_from_dict,  24,  2 ]
+   109932185612352:
+     [ astruct%rxyz_int, astruct_set_from_dict,  24,  2 ]
+   109932185612448:
+     [ astruct%ixyz_int, astruct_set_from_dict,  12,  2 ]
+   Timestamp of Profile initialization:
+     2026-11-18 11:15:31.338
+   Process Id:
+     0

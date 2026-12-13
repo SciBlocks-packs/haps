@@ -1,0 +1,54 @@
+ BIGDFT_INPUT_FILE_ERROR:
+   Id                                  : 32
+   Message                             : The input file is not correct
+   Action                              : Check the input file
+ Additional Info:
+   The pseudopotential parameter file "psppar.Xx" is lacking, and no registered pseudo found 
+   for "Xx"
+ Calling sequence of Main program (routines with * are not closed yet):
+ - Main_program: [ 5.272E-02, 1, ~*]
+   Subroutines:
+   - run_objects_init: [ 3.619E-02, 1,  68.64%*]
+     Subroutines:
+     - set_run_objects: [ 2.251E-02, 1,  62.19%*]
+       Subroutines:
+       - inputs_from_dict: [ 2.131E-02, 1,  94.69%*]
+         Subroutines:
+         - psp_dict_fill_all: [ 1.112E-02, 1,  52.16%*]
+         - input_keys_fill_all: [ 7.871E-03, 1,  36.93%]
+           Subroutines:
+           - input_keys_init: [ 3.756E-03, 1,  47.73%]
+           - PS_input_dict: [ 1.497E-03, 1,  19.02%]
+             Subroutines:
+             - input_file_complete: [ 1.479E-04, 1,  9.88%]
+             - input_file_minimal: [ 4.866E-05, 1,  3.25%]
+           - input_file_complete: [ 1.059E-03, 1,  13.45%]
+           - input_file_minimal: [ 7.988E-04, 1,  10.15%]
+           - chess_input_dict: [ 4.542E-04, 1,  5.77%]
+             Subroutines:
+             - input_file_complete: [ 1.132E-04, 1,  24.92%]
+             - input_file_minimal: [ 4.647E-05, 1,  10.23%]
+         - astruct_set_from_dict: [ 1.337E-04, 1,  0.63%]
+         - set_bigpoly_parameters: [ 9.752E-06, 1,  0.05%]
+     - read_input_dict_from_files: [ 1.826E-03, 1,  5.05%]
+       Subroutines:
+       - merge_input_file_to_dict: [ 1.747E-03, 1,  95.69%]
+ Global dictionary (size 9):
+   103164113227872:
+     [ atomnames, astruct_set_from_dict,  1,  1 ]
+   103164113140688:
+     [ astruct%iatype, astruct_set_from_dict,  4,  1 ]
+   103164113140496:
+     [ astruct%ifrztyp, astruct_set_from_dict,  4,  1 ]
+   103164113137968:
+     [ astruct%input_polarization, astruct_set_from_dict,  4,  1 ]
+   103164113227808:
+     [ astruct%rxyz, astruct_set_from_dict,  24,  2 ]
+   103164113227840:
+     [ astruct%rxyz_int, astruct_set_from_dict,  24,  2 ]
+   103164113227936:
+     [ astruct%ixyz_int, astruct_set_from_dict,  12,  2 ]
+   Timestamp of Profile initialization:
+     2026-11-18 11:15:33.090
+   Process Id:
+     0
