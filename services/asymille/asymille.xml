@@ -32,7 +32,7 @@
   </description>
   <application name="asymille" mime_type="application/x-asymille">
     <code>
-      apptainer exec --containall --cleanenv docker://ghcr.io/sciblocks-packs/asymille-job asymille-job . $name
+      apptainer exec --containall --cleanenv docker://ghcr.io/sciblocks-packs/asymille-job@sha256:f73f31e076c050b1856ebf7cf0689670cd16a382a0c7171baf5e9a2f9e9668dd asymille-job . $name
     </code>
     <arguments>
       <!-- The job name: NAME.json is read, out/ is written.
