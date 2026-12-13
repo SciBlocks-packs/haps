@@ -85,6 +85,15 @@ image, by digest: what a job's record says ran is what `haps pull` fetched.
 **Until that workflow has run once, they name the image without a digest, and
 `haps pull` fetches whatever the registry holds under that name.**
 
+If the workflow's push ends with `denied` once every layer is pushed, the
+registry let the workflow in and did not let it create or write the package.
+Two places decide that, and neither is in this repository: the organisation's
+settings (Packages: who may create a package), and, once the package exists,
+its own (Package settings > Manage Actions access: this repository, with
+write). The image carries the label that attaches it to this repository
+(`org.opencontainers.image.source`), which is what a first push takes its
+permissions from.
+
 To serve another commit of Asymille: change `ASYMILLE_COMMIT` in the
 Dockerfile and push. To try an image built here without a registry:
 

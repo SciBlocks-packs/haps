@@ -57,9 +57,13 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           commit=$(sed -n 's/^ARG ASYMILLE_COMMIT=//p' services/asymille/image/Dockerfile)
           docker tag asymille-job "$IMAGE:asymille-${commit:0:12}"
-          docker push "$IMAGE:asymille-${commit:0:12}" | tee push.log
+          set -o pipefail
+          if ! docker push "$IMAGE:asymille-${commit:0:12}" 2>&1 | tee push.log; then
+            echo "::error::ghcr.io refused the image. When the layers are pushed and the last line is 'denied', the organisation does not let this repository's workflows create a package: see services/asymille/README.md, 'The image'."
+            exit 1
+          fi
           digest=$(sed -n 's/.*digest: \(sha256:[0-9a-f]\{64\}\).*/\1/p' push.log | tail -1)
-          test -n "$digest"
+          test -n "$digest" || { echo "::error::the image was pushed but no digest was read from the registry's answer"; exit 1; }
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           {
             echo "### asymille-job"

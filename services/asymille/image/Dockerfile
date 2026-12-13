@@ -55,6 +55,13 @@ RUN MPLCONFIGDIR=/opt/application/fonts python -c "import matplotlib.font_manage
 ENV ASYMILLE_HOME=/opt/asymille ASYMILLE_COMMIT=${ASYMILLE_COMMIT} \
     ASYMILLE_FONTS=/opt/application/fonts PYTHONDONTWRITEBYTECODE=1
 
+# Where this image comes from. The registry reads `source` to attach the image
+# to its repository: without it, a first push from a workflow has no repository
+# to take its permissions from.
+LABEL org.opencontainers.image.source="https://github.com/SciBlocks-packs/haps" \
+      org.opencontainers.image.description="The asymille HAPS application: Asymille's engine and page at one commit, and the command asymille-job" \
+      org.opencontainers.image.revision="${ASYMILLE_COMMIT}"
+
 # For `docker run`. Apptainer runs as whoever starts it, whatever this says.
 RUN useradd --create-home runner
 USER runner
