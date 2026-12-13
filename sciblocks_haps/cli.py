@@ -89,7 +89,7 @@ def _publish(service: services.Service, values: dict[str, str], action: str,
 
 
 def _has_image(service: services.Service, values: dict[str, str]) -> bool:
-    if values.get("HAPS_RUNTIME_IMAGE"):
+    if values.get(service.image_variable):
         return True
     return len(list((service.root / ".images").glob("*.sif"))) == 1
 

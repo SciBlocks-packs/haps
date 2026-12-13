@@ -1,0 +1,65 @@
+# Settings of the HAPS side of the asymille pack — the ONE file to edit.
+#
+# Read by the runtime daemon and by publish: the SERVICE side. The submitting
+# side is not here: an agent submits with execution-kit's run_* tools, through
+# the execution target its user declared on the platform. The orchestrator at
+# the root of this repository (`haps serve --env FILE`) sets the [servers] and
+# [maintainer] values below from the credentials file.
+#
+# Every value can be overridden by an environment variable named
+# HAPS_<SECTION>_<KEY>, e.g.
+#
+#     HAPS_SERVERS_EBSERVICE_URL=https://ebservice.example.org/api/v1
+#     HAPS_ASYMILLE_MAX_PARALLEL=2
+#
+# and HAPS_CONFIG=/path/to/other.toml replaces this file altogether. Relative
+# paths are resolved against the directory of the file that names them.
+#
+# `haps serve` hands every service the SAME variables. So [servers],
+# [maintainer] and [application] instance are named as in services/pybigdft —
+# one server, one account, one instance for all — and what is this service's
+# own is under [asymille], which no other service reads.
+#
+# The defaults below describe a HAPS on this machine (the local stack of
+# services/pybigdft: `python -m pybigdft_haps.local_stack --no-runtime`).
+
+[servers]
+ebservice_url = "http://127.0.0.1:8100/api/v1"
+ebuffer_url   = "http://127.0.0.1:8101/api/v1"
+insecure_skip_tls_verify = false
+
+# Who RUNS: the runtime daemon, which also publishes the application.
+[maintainer]
+username = "maintainer"
+password = "maintainer-local-demo"
+email    = "maintainer@haps.localhost"
+
+# The application, described in XGTD (the Exa-AToW format). Its name, mime
+# type and signature are read from that file and nowhere else.
+[application]
+xgtd = "asymille.xml"
+# On a SHARED server: what makes the mime type yours. ebservice binds a mime
+# type to one runtime for the whole server, whoever owns it; with an instance,
+# the type becomes application/x-asymille-<instance>. Empty: the XGTD's own.
+# Lower-case letters, digits and '-', at most 32 characters.
+instance = ""
+
+[asymille]
+# The software image: this service's own copy (this directory's .images/).
+# Empty: the single .sif of .images/, which `haps pull` fills from
+# service.toml's [image] source.
+image = ""
+# Where each job gets its own run directory (removed afterwards unless keep_runs).
+workdir = "local/state/runs"
+keep_runs = false
+# A fit is answered in a second or two: the queue is looked at often.
+polltime = 1.0
+# Extra mounts for the container, "src:dst[:ro]". None is needed.
+binds = []
+# Upper bound on a job's duration, whatever the submitter asks. Asymille stops
+# a fit by itself after 60 s.
+max_timeout_s = 300
+# How many jobs run at once; the others wait for a slot (PROCESSING).
+max_parallel = 4
+# Threads of numpy's linear algebra per job. A fit gains nothing from more.
+threads = 1

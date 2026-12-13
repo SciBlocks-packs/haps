@@ -151,6 +151,32 @@ def test_the_pybigdft_service_serves_what_its_xgtds_say():
     assert service.image_source.startswith("docker://bigdft/runtime@sha256:")
 
 
+def test_the_asymille_service_serves_what_its_xgtd_says_from_its_own_image():
+    (service,) = [s for s in services.discover() if s.name == "asymille"]
+    assert {a.target: (a.name, a.mime_type) for a in service.applications} == {
+        "compute": ("asymille", "application/x-asymille")}
+    assert service.image_source.startswith("docker://ghcr.io/sciblocks-packs/asymille-job")
+    assert service.image_variable == "HAPS_ASYMILLE_IMAGE"
+
+
+def test_an_image_named_for_one_service_is_not_another_s(tmp_path):
+    """Every service gets the same credentials file: BigDFT's image must not start Asymille."""
+    found = {s.name: s for s in services.discover()}
+    assert found["pybigdft"].image_variable == "HAPS_RUNTIME_IMAGE"       # what it always was
+    bigdft_only = {"HAPS_RUNTIME_IMAGE": "/images/bigdft.sif"}
+    assert cli._has_image(found["pybigdft"], bigdft_only)
+    assert cli._has_image(found["asymille"], bigdft_only) == bool(
+        len(list((found["asymille"].root / ".images").glob("*.sif"))) == 1)
+    assert cli._has_image(found["asymille"], {"HAPS_ASYMILLE_IMAGE": "/images/asymille-job.sif"})
+
+
+def test_scan_of_the_asymille_pack(tmp_path, capsys):
+    pack = _pack(tmp_path, "asymille", "pack: {applications: [{name: asymille, mime_type: application/x-asymille, role: compute}]}\n")
+    assert cli.main(["scan", "--pack", str(pack)]) == 0
+    out = capsys.readouterr().out
+    assert "-> asymille.compute" in out and "needed: asymille (compute)" in out and "pybigdft (" not in out
+
+
 def test_only_what_a_pack_needs_is_served_and_the_rest_is_reported(tmp_path):
     needs_compute = _pack(tmp_path, "a", """
 pack: {applications: [{name: bigdft, mime_type: application/x-bigdft}]}

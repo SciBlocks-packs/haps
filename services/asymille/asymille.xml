@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  XGTD of the asymille HAPS: Asymille (curve fitting and publication figures),
+  run in its own image.
+
+  The <application> block is what gets PUBLISHED: asymille_haps.xgtd turns it
+  into the HapsRequest posted to ebservice (name, mime_type, code, and the four
+  name lists that make the signature). The rest — inputs, outputs, help — is
+  for discovery (CHORD) and for a Galaxy-like front end.
+
+  ONE fixed command, `asymille-job . <name>`, on input DATA. The submitter
+  never sends code: the name is checked and passed as an argument (no shell),
+  and the input archive may only hold the job's description and files of
+  numbers (see asymille_haps/inputs.py). In the description itself nothing is
+  executed either: a model names functions of Asymille's registry, a custom
+  formula is walked by its parser, a figure is a list of choices.
+
+  The signature is POSITIONAL: a job lists its arguments, input buffers and
+  output buffers in the order below, and the server checks only the counts.
+
+  THE IMAGE IS NAMED BY DIGEST in <code>, and the same digest is the [image]
+  source of service.toml: what a job's record says ran is what `haps pull`
+  fetched. A test holds the two together.
+-->
+<tool id="asymille" name="Asymille" version="2.0.0">
+  <description>
+    Fit a model to one column of a table of measurements against another
+    (peaks, decays, sigmoids, laws of physics, a formula of one's own:
+    parameters with uncertainties, statistics, warnings), and draw the data and
+    the fitted curve as a figure at the size and type of a journal's column:
+    `asymille-job . NAME` on NAME.json and the file of numbers it names.
+  </description>
+  <application name="asymille" mime_type="application/x-asymille">
+    <code>
+      apptainer exec --containall --cleanenv docker://ghcr.io/sciblocks-packs/asymille-job asymille-job . $name
+    </code>
+    <arguments>
+      <!-- The job name: NAME.json is read, out/ is written.
+           [A-Za-z0-9][A-Za-z0-9_-]{0,63} -->
+      <argument name="name" />
+      <!-- Seconds before the job is stopped. A fit takes well under one. -->
+      <argument name="timeout" />
+    </arguments>
+    <results>
+      <!-- 0 whether Asymille did the job or refused it; `timeout` when stopped. -->
+      <result name="exit_code" />
+      <!-- true: Asymille did what was asked. false: it refused, and says why. -->
+      <result name="ok" />
+      <!-- One line: how the fit ended and what was drawn, or the refusal. -->
+      <result name="summary" />
+    </results>
+    <ebins>
+      <!-- A flat tar.gz: NAME.json and files of numbers
+           (.txt .csv .tsv .dat .asc .xy), 8 files at most. Anything else is refused. -->
+      <ebin name="inputs.tar.gz" />
+    </ebins>
+    <ebouts>
+      <!-- A tar.gz of what Asymille wrote (out/: result.json, report.txt,
+           curve.csv, figure.*, figure.json) and of its stdout and stderr (logs/). -->
+      <ebout name="outputs.tar.gz" />
+    </ebouts>
+    <runtime_uuid></runtime_uuid>
+    <policy_uid></policy_uid>
+    <tags>
+      <tag>pack::asymille</tag>
+      <tag>stage::analysis</tag>
+      <tag>domain::data-analysis</tag>
+      <tag>resource::cpu-bound</tag>
+      <tag>output::fit</tag>
+      <tag>output::figure</tag>
+    </tags>
+  </application>
+  <inputs>
+    <param name="name" type="text" label="Job name (NAME.json is read)" />
+    <param name="timeout" type="integer" value="120" label="Timeout in seconds" />
+    <param name="inputs" type="data" format="tar.gz" label="The job's description and its table of numbers" />
+    <param name="username" type="text" role="control" value="" label="eBservice username" />
+    <param name="password" type="text" role="control" value="" label="eBservice password" />
+  </inputs>
+  <outputs>
+    <data name="outputs" format="tar.gz" label="Result, report, fitted curve and figure" />
+    <data name="output_json" format="json" label="Task metadata" />
+  </outputs>
+  <output_mapping>
+    <map source="result:exit_code" tool_output="output_json" field="exit_code" />
+    <map source="result:ok" tool_output="output_json" field="ok" />
+    <map source="job:status" tool_output="output_json" field="status" />
+  </output_mapping>
+  <help>
+    Write NAME.json beside the file of numbers: the columns to read (x, y,
+    optionally yerr), the model to fit on one line (p1:gaussian + bg:linear —
+    names of functions are enough, starting values are read from the data) and
+    the figure to draw (a journal preset, a format). A completed job whose `ok`
+    is false was refused by Asymille: `summary` and out/result.json say what to
+    change. A fit that converged is not a fit that is right: read the warnings
+    of out/result.json.
+  </help>
+</tool>

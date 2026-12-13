@@ -89,10 +89,15 @@ the applications some pack needs are published and run. A declared
 application no service serves is reported, never improvised:
 
 ```
+  asymille             asymille         application/x-asymille   -> asymille.compute
   pybigdft             bigdft           application/x-bigdft     -> pybigdft.compute
   pybigdft             bigdft-dryrun    application/x-bigdft-dryrun -> pybigdft.dryrun
   newpack              cp2k             application/x-cp2k       -> NO SERVICE here
 ```
+
+Two services are here: `services/pybigdft` (BigDFT and its dry run, in the
+upstream `bigdft/runtime` image) and `services/asymille` (a fit of a table of
+measurements and its figure, in an image this repository builds).
 
 The code that runs on the administrator's machine, with the administrator's
 credentials, lives here and is reviewed here: a pack names applications, it
@@ -110,6 +115,14 @@ anybody is what that one does: **one fixed command** per application, on input
 argv in a container with only the run directory mounted — no shell ever sees
 what a submitter sent.
 
+Every service is handed the **same** credentials file, so two rules keep them
+apart. What they share keeps the same names — `[servers]`, `[maintainer]`,
+`[application] instance`: one server, one account, one instance for all. What
+is a service's own goes in a section of its own (`[asymille]`, not `[runtime]`),
+and `service.toml` names the variable of its image (`[image] variable`,
+`HAPS_RUNTIME_IMAGE` when it says nothing): an image named for one service
+must not count as another's.
+
 ## Without a server
 
 `services/pybigdft` carries a local HAPS (`uv sync --extra local`):
@@ -125,6 +138,9 @@ uv run haps serve --env local.env     # HAPS_SERVERS_*=http://127.0.0.1:8100|810
 ```bash
 uv run python -m pytest -q          # offline: orchestrator, and each service's own
 ```
+
+`services/asymille/README.md` says how to run a real Asymille job through
+`haps serve`, with its image.
 
 ## Licence
 

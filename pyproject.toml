@@ -40,5 +40,5 @@ build-backend = "hatchling.build"
 packages = ["sciblocks_haps"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "services/pybigdft/tests"]
-pythonpath = ["services/pybigdft"]
+testpaths = ["tests", "services/pybigdft/tests", "services/asymille/tests"]
+pythonpath = ["services/pybigdft", "services/asymille"]

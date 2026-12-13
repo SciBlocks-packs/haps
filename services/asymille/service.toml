@@ -1,0 +1,30 @@
+# How the orchestrator (`haps`, at the root of this repository) drives this
+# service. Only what it needs to know from outside; everything the service
+# itself reads is in haps.toml.
+#
+# A service serves the applications its XGTDs describe. The orchestrator
+# matches them to what the packs declare (`pack: applications:` in each pack's
+# config.yaml) by MIME type — before any instance suffix — and starts only the
+# applications some pack needs.
+
+[service]
+# What this service is for, in one line (shown by `haps scan`).
+description = "Asymille 2.0: a fit of a table of measurements and its figure, in the asymille-job image"
+# Run with this directory on PYTHONPATH and as working directory.
+# `<publish> status|publish|unpublish <target>...` inspects, publishes, unpublishes.
+publish = ["-m", "asymille_haps.publish"]
+
+[image]
+# What `haps pull` fetches into .images/ when no .sif is there (apptainer pull).
+# The same reference asymille.xml names in <code>: the image the published
+# command runs. Built from image/Dockerfile by
+# .github/workflows/asymille-image.yml, which pins its digest here and there.
+source = "docker://ghcr.io/sciblocks-packs/asymille-job"
+# The variable that names an image already on this machine, instead of .images/.
+# Its own: HAPS_RUNTIME_IMAGE is the pybigdft service's.
+variable = "HAPS_ASYMILLE_IMAGE"
+
+[[applications]]
+target = "compute"
+xgtd = "asymille.xml"
+serve = ["-m", "asymille_haps.runtime"]

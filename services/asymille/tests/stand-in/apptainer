@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""A stand-in for `apptainer`, for tests on a machine that has Docker and no Apptainer.
+
+    apptainer exec --containall --cleanenv --bind D:D --pwd D [--env K=V]... IMAGE.sif COMMAND...
+
+is run as the same COMMAND in the Docker image named by ASYMILLE_JOB_IMAGE, with
+what `--containall --cleanenv` promise kept as closely as Docker allows: no
+network, a read-only root, nothing of the host's environment, no home, the
+user who started it (as Apptainer does), and the bound directories alone
+mounted, each at its own path.
+
+It ignores IMAGE.sif: the tests give the runtime a stand-in file, as
+tests/test_serve_local.py does. It is NOT Apptainer: what it shows is that the
+runtime, the image and the job program work together. That the image converts
+to a .sif and runs under real Apptainer is said nowhere by a test that uses this.
+"""
+import os
+import sys
+
+args = sys.argv[1:]
+if not args or args[0] != "exec":
+    sys.exit(f"stand-in apptainer: only `exec` is stood in for, got {args[:1]}")
+args = args[1:]
+docker = ["docker", "run", "--rm", "--network", "none", "--read-only", "--tmpfs", "/tmp",
+          "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/nonexistent"]
+while args and args[0].startswith("--"):
+    flag = args.pop(0)
+    if flag in ("--containall", "--cleanenv"):
+        continue
+    value = args.pop(0)
+    if flag == "--bind":
+        docker += ["-v", value]
+    elif flag == "--pwd":
+        docker += ["-w", value]
+    elif flag == "--env":
+        docker += ["-e", value]
+    else:
+        sys.exit(f"stand-in apptainer: unknown option {flag}")
+if len(args) < 2:
+    sys.exit("stand-in apptainer: an image and a command are expected")
+command = args[1:]
+image = os.environ.get("ASYMILLE_JOB_IMAGE") or sys.exit("stand-in apptainer: ASYMILLE_JOB_IMAGE is not set")
+os.execvp("docker", docker + ["--entrypoint", command[0], image, *command[1:]])

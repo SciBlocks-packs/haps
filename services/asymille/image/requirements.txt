@@ -1,0 +1,9 @@
+# What Asymille's engine runs with in the image. Exact versions: the ones the
+# service was tested with (services/asymille/README.md), so that a rebuild of
+# the same Dockerfile is the same software. To move one, change it here, rebuild,
+# and run the tests against the new image before pinning its digest.
+numpy==2.5.5
+scipy==1.18.1
+lmfit==1.3.4
+matplotlib==3.11.2
+pillow==13.0.0

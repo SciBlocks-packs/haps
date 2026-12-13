@@ -37,6 +37,11 @@ class Service:
     publish: tuple[str, ...]
     image_source: str
     applications: tuple[Served, ...]
+    #: The variable of the credentials file that names this service's image when
+    #: it is not in its .images/. Each service has its own section for what is
+    #: its own, since every service is handed the same file: an image named for
+    #: one must not count as another's ([image] variable in service.toml).
+    image_variable: str = "HAPS_RUNTIME_IMAGE"
 
     def by_mime(self) -> dict[str, Served]:
         return {app.mime_type: app for app in self.applications}
@@ -76,9 +81,10 @@ def load(root: Path) -> Service:
         served.append(Served(target, name, mime, tuple(serve)))
     if not served:
         raise ServiceError(f"{manifest}: no [[applications]]")
+    image = data.get("image") or {}
     return Service(root.name, root, str(head.get("description") or ""),
-                   tuple(head["publish"]), str((data.get("image") or {}).get("source") or ""),
-                   tuple(served))
+                   tuple(head["publish"]), str(image.get("source") or ""), tuple(served),
+                   str(image.get("variable") or "HAPS_RUNTIME_IMAGE"))
 
 
 def discover(directory: Path = SERVICES_DIR) -> list[Service]:
