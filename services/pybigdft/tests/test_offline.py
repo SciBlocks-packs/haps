@@ -399,3 +399,17 @@ def test_publishing_never_touches_another_accounts_objects():
     assert rt is not theirs_rt and client.runtimes.created
     assert not theirs_rt.deleted and not theirs_app.deleted
     assert publisher.mservices.created[0]["mime_type"] == app.mime_type
+
+
+def test_refused_outputs_say_what_the_server_answered():
+    from haps_runtime import DESC_MAX, MessageException
+
+    from pybigdft_haps.runtime import refused_outputs
+
+    exc = MessageException.__new__(MessageException)
+    exc.status_code = 409
+    exc.args = ("HTTP 409 on https://eb.example.org/api/v1/eph_buffer/x/data - "
+                "BackendWriteError: Cannot write data in buffer x.",)
+    message = refused_outputs(exc)
+    assert "HTTP 409 BackendWriteError" in message and "buffer space" in message
+    assert len(message) <= DESC_MAX, "cut by the server otherwise"

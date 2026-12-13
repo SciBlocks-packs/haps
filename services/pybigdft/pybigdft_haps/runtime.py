@@ -40,6 +40,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import re
 import tarfile
 import threading
 import time
@@ -55,6 +56,23 @@ from .settings import HAPS_DIR, Settings, application, client_kwargs, load, owne
 log = logging.getLogger("pybigdft_haps.runtime")
 
 TAIL_CHARS = 4000
+
+
+def refused_outputs(exc: MessageException) -> str:
+    """What the submitter reads when the buffer service will not store outputs.
+
+    The job's description is the only thing they ever see about a failure, so
+    it carries the server's answer and what it usually means. Measured on a
+    shared test server: once the account held ~1.8 GB of live buffers, every
+    write was refused with HTTP 409 BackendWriteError, 11 KB included; a
+    message reading only "the buffer refused the archive" gave the agent that
+    submitted the jobs nothing to act on.
+    """
+    kind = re.search(r" - (\w+):", str(exc))
+    answer = f"HTTP {exc.status_code}" + (f" {kind.group(1)}" if kind else "")
+    return (f"outputs refused by the buffer service ({answer}), not a verdict on the inputs. "
+            "If every job fails so, the account's buffer space is likely full until "
+            "older buffers are freed.")
 
 
 # ── The image ───────────────────────────────────────────────────────────────
@@ -233,7 +251,7 @@ class BigDFTJob(RuntimeJob):
         try:
             buffer.fill(data)
         except MessageException as exc:
-            raise RuntimeJobError("outputs: the buffer refused the archive", detail=str(exc)) from exc
+            raise RuntimeJobError(refused_outputs(exc), detail=str(exc)) from exc
         log.info("%s | %d file(s) created or changed, %d bytes sent",
                  self.log_head, len(changed), len(data))
 
