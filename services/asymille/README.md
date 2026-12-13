@@ -82,8 +82,13 @@ would show for the same graph.
 `ghcr.io/sciblocks-packs/asymille-job` and commits its digest into
 `service.toml` and `asymille.xml` (`image/pin.py`). The two files name the same
 image, by digest: what a job's record says ran is what `haps pull` fetched.
-**Until that workflow has run once, they name the image without a digest, and
-`haps pull` fetches whatever the registry holds under that name.**
+A change under `image/` runs the workflow again, and its last step moves both
+to the new digest.
+
+**The package is private until someone makes it public** (organisation >
+Packages > asymille-job > Package settings > Change visibility): a package
+pushed by a workflow starts private, and `haps pull` — an `apptainer pull`
+without a login — is refused until then.
 
 If the workflow's push ends with `denied` once every layer is pushed, the
 registry let the workflow in and did not let it create or write the package.
