@@ -25,7 +25,8 @@ input files they send.
 | a HAPS on this machine (ebservice + ebuffer, passfile accounts) | `pybigdft_haps/local_stack.py` |
 
 Taken from the Exa-AToW demo (`bigdft_haps_service`), where it was driven by
-`serve_remote.sh` — what `haps serve` now does for every service.
+`serve_remote.sh` — what `haps publish` and `haps serve` now do for every
+service, without unpublishing when the runtimes stop.
 
 ## What a job is
 

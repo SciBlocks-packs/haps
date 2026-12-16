@@ -4,8 +4,8 @@
     haps pull                       fetch each needed service's image into its .images/
     haps status    --env FILE       what is published on the server, per service
     haps publish   --env FILE       publish the needed applications, and stop
+    haps serve     --env FILE       run their runtimes here, until Ctrl-C
     haps unpublish --env FILE       remove them (applications, then runtimes)
-    haps serve     --env FILE       publish, run the runtimes here, unpublish on Ctrl-C
 
 The packs are read from the repositories of a GitHub organisation
 (`--org`, SciBlocks-packs by default, this repository excluded) or from
@@ -14,9 +14,13 @@ holds the HAPS_* variables every service's haps.toml understands; see
 haps.env.example. Run before the platform: a job submitted while no runtime
 serves its application waits, and its inputs expire with their buffer.
 
-`serve` is `serve_remote.sh` of the Exa-AToW demo, for every service at once:
-publish, start the runtimes, and on the way out — Ctrl-C, a crash, a runtime
-that stops — stop them and unpublish.
+Publishing and serving are separate, so that what the platform knows of an
+application — its UUID and its runtime's — stays the same from one `serve` to
+the next. `publish` once; `serve` as often as needed: it reuses what is
+published (and publishes what is missing), starts the runtimes, and on the way
+out — Ctrl-C, a crash, a runtime that stops — stops them and leaves everything
+published. `unpublish` only to retire the applications: the next publication
+gets new UUIDs.
 """
 
 from __future__ import annotations
@@ -171,7 +175,6 @@ def cmd_serve(args) -> int:
 
     logs = STATE_DIR / "logs"
     logs.mkdir(parents=True, exist_ok=True)
-    published: list[str] = []
     running: list[tuple[str, subprocess.Popen, Path]] = []
     stopping = {"why": ""}
 
@@ -192,20 +195,17 @@ def cmd_serve(args) -> int:
             except subprocess.TimeoutExpired:
                 print(f"  {label} did not stop: killed", file=sys.stderr)
                 proc.kill()
-        print("── unpublishing (please wait)")
-        for name in published:
-            if _publish(found[name], values, "unpublish", plan.needed[name]) != 0:
-                print(f"[WARNING] {name}: unpublish failed — run `haps unpublish --env ...`",
-                      file=sys.stderr)
+        print("── stopped. The applications stay published: jobs posted from now on wait "
+              "for the next `haps serve` (`haps unpublish` retires them).")
 
     signal.signal(signal.SIGINT, _stop)
     signal.signal(signal.SIGTERM, _stop)
     code = 0
     try:
         for name, targets in plan.needed.items():
-            print(f"── {name}: publishing {' '.join(targets)} on "
+            # Reuses what is already published, identical: same UUIDs as before.
+            print(f"── {name}: checking {' '.join(targets)} is published on "
                   f"{values['HAPS_SERVERS_EBSERVICE_URL']}")
-            published.append(name)                  # a half-done publish is still undone
             if _publish(found[name], values, "publish", targets) != 0:
                 print(f"[ERROR] {name}: publishing failed", file=sys.stderr)
                 return 1
@@ -223,7 +223,7 @@ def cmd_serve(args) -> int:
                                             start_new_session=True)  # Ctrl-C is ours to relay
                 running.append((label, proc, log))
                 print(f"── {label}: runtime started (log {log})")
-        print("── serving. Ctrl-C stops the runtimes and unpublishes.")
+        print("── serving. Ctrl-C stops the runtimes; the applications stay published.")
         while not stopping["why"]:
             for label, proc, log in running:
                 if proc.poll() is not None:

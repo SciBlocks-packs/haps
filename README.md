@@ -19,12 +19,14 @@ gesture, done **before** starting the platform.
 ```
  this repository (administrator)          HAPS server                 platform (exanum)
  ───────────────────────────────          ───────────                 ─────────────────
- haps serve --env FILE
+ haps publish --env FILE                   (once)
    1. scan the packs ──── github:SciBlocks-packs/*/config.yaml
    2. publish ──────────────────────────► ebservice: bigdft-<instance>
+ haps serve --env FILE                     (as often as needed)
    3. run the runtimes ◄── jobs ───────── ebservice ◄── run_submit ── agent of the pack
         (apptainer, on this machine)      ebuffer   ◄── inputs/outputs ──►  user's workspace
-   Ctrl-C: stop the runtimes, unpublish
+   Ctrl-C: stop the runtimes; the applications stay published
+ haps unpublish --env FILE                 (to retire them)
 ```
 
 ## Quick start
@@ -38,14 +40,22 @@ uv run haps pull                     # the software images (apptainer pull), onc
 cp haps.env.example ~/.config/haps/my-haps.env      # OUTSIDE any repository
 chmod 600 ~/.config/haps/my-haps.env                # then fill it in
 
-uv run haps status --env ~/.config/haps/my-haps.env     # read-only
-uv run haps serve  --env ~/.config/haps/my-haps.env     # publish + run; Ctrl-C unpublishes
+uv run haps status    --env ~/.config/haps/my-haps.env  # read-only
+uv run haps publish   --env ~/.config/haps/my-haps.env  # once
+uv run haps serve     --env ~/.config/haps/my-haps.env  # run the runtimes; Ctrl-C stops them
+uv run haps unpublish --env ~/.config/haps/my-haps.env  # only to retire the applications
 ```
 
-`serve` publishes every application a pack needs, starts its runtime on this
-machine (logs in `state/logs/`), and keeps them running. On the way out —
-Ctrl-C, a crash, a runtime that stops — it stops the runtimes and unpublishes.
-`publish` and `unpublish` do one half each, for a runtime managed otherwise.
+Publishing and serving are separate so that the UUIDs of the applications and
+of their runtimes stay the same from one `serve` to the next. `publish`
+declares every application a pack needs, with its runtime, and stops. `serve`
+reuses what is published — publishing whatever is missing, identically — then
+starts the runtimes on this machine (logs in `state/logs/`) and keeps them
+running. On the way out — Ctrl-C, a crash, a runtime that stops — it stops the
+runtimes and leaves everything published: jobs posted meanwhile wait (PENDING)
+for the next `serve`, within the lifespan of their input buffers. `unpublish`
+deletes the applications, then their runtimes; the next `publish` gets new
+UUIDs.
 
 Requirements: [uv](https://docs.astral.sh/uv/), Python 3.12–3.13, and
 Apptainer (or Singularity) where the runtimes run.
@@ -117,7 +127,8 @@ what a submitter sent.
 ```bash
 cd services/pybigdft && uv run python -m pybigdft_haps.local_stack --clean --no-runtime
 # in another terminal, with the local accounts of services/pybigdft/haps.toml:
-uv run haps serve --env local.env     # HAPS_SERVERS_*=http://127.0.0.1:8100|8101/api/v1 …
+uv run haps publish --env local.env   # HAPS_SERVERS_*=http://127.0.0.1:8100|8101/api/v1 …
+uv run haps serve   --env local.env
 ```
 
 ## Tests

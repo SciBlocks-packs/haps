@@ -1,4 +1,7 @@
-"""`haps serve` against a HAPS on this machine: publish, run, unpublish on Ctrl-C.
+"""`haps publish`, `serve` and `unpublish` against a HAPS on this machine.
+
+What is published survives `serve`: the UUIDs a platform knows stay the same
+from one `serve` to the next, until `unpublish`.
 
 Starts pybigdft's local stack (ebservice + ebuffer, no runtime) on free ports,
 then `haps serve` as a separate process, as an administrator would. No BigDFT
@@ -9,6 +12,7 @@ a runtime need. Skipped when the local extra is not installed.
 from __future__ import annotations
 
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -73,7 +77,27 @@ def stack(tmp_path):
     proc.wait(timeout=30)
 
 
-def test_serve_publishes_runs_and_unpublishes_on_ctrl_c(stack, tmp_path):
+UUID = re.compile(r"\(([0-9a-f-]{36})\)")
+
+
+def _serve_once(common: list[str], env: dict, log: Path) -> str:
+    """`haps serve` until it serves, the status meanwhile, then Ctrl-C; returns the status."""
+    with log.open("w") as out:
+        serving = subprocess.Popen([sys.executable, "-m", "sciblocks_haps", "serve", *common],
+                                   cwd=REPO, env=env, stdout=out, stderr=subprocess.STDOUT)
+    try:
+        _wait_for(log, "── serving.", serving)
+        status = _haps("status", *common, env=env).stdout
+    finally:
+        serving.send_signal(signal.SIGINT)
+        serving.wait(timeout=120)
+    rest = log.read_text()
+    assert serving.returncode == 0, rest
+    assert "unpublished" not in rest, rest
+    return status
+
+
+def test_publication_outlives_serve_until_unpublished(stack, tmp_path):
     image = tmp_path / "stand-in.sif"
     image.write_bytes(b"not an image: nothing is run")
     pack = tmp_path / "packs" / "pybigdft"
@@ -99,21 +123,28 @@ def test_serve_publishes_runs_and_unpublishes_on_ctrl_c(stack, tmp_path):
     env = {**os.environ, "HAPS_STATE_DIR": str(tmp_path / "haps-state"), "PYTHONUNBUFFERED": "1"}
     common = ["--pack", str(pack), "--env", str(credentials)]
 
-    log = tmp_path / "serve.out"
-    with log.open("w") as out:
-        serving = subprocess.Popen([sys.executable, "-m", "sciblocks_haps", "serve", *common],
-                                   cwd=REPO, env=env, stdout=out, stderr=subprocess.STDOUT)
-    try:
-        _wait_for(log, "── serving.", serving)
-        published = _haps("status", *common, env=env).stdout
-        assert "application/x-bigdft-test" in published
-        assert published.count("application  ") == 2, published
-    finally:
-        serving.send_signal(signal.SIGINT)
-        serving.wait(timeout=120)
-    rest = log.read_text()
+    published = _haps("publish", *common, env=env)
+    assert published.returncode == 0, published.stdout + published.stderr
+    status = _haps("status", *common, env=env).stdout
+    assert "application/x-bigdft-test" in status
+    assert status.count("application  ") == 2, status
+    assert status.count("runtime      ") == 2, status
+    uuids = UUID.findall(status)
+    assert len(uuids) == 4, status
 
-    assert serving.returncode == 0, rest
-    assert "unpublished application" in rest
+    first = _serve_once(common, env, tmp_path / "serve-1.out")
+    assert UUID.findall(first) == uuids, first
+    stopped = _haps("status", *common, env=env).stdout
+    assert UUID.findall(stopped) == uuids, stopped      # still published, the same
+
+    second = _serve_once(common, env, tmp_path / "serve-2.out")
+    assert UUID.findall(second) == uuids, second
+    republished = _haps("publish", *common, env=env)
+    assert republished.returncode == 0, republished.stderr
+    assert UUID.findall(_haps("status", *common, env=env).stdout) == uuids
+
+    retired = _haps("unpublish", *common, env=env)
+    assert retired.returncode == 0, retired.stderr
+    assert "unpublished application" in retired.stdout
     after = _haps("status", *common, env=env).stdout
     assert after.count("not published") == 2, after
